@@ -1,0 +1,27 @@
+{
+  "skill_name": "self-maintaining-docs",
+  "threshold": 0.5,
+  "runs": 3,
+  "queries": [
+    {"query": "Set up a documentation system for this repo.", "should_trigger": true, "split": "train"},
+    {"query": "Our docs are stale - audit them against the code.", "should_trigger": true, "split": "train"},
+    {"query": "Create an AGENTS.md router for this project.", "should_trigger": true, "split": "train"},
+    {"query": "Add a docs-check script and wire it into CI.", "should_trigger": true, "split": "train"},
+    {"query": "Add a docs-updater sub-agent that runs after every task.", "should_trigger": true, "split": "train"},
+    {"query": "Set up Diataxis-style documentation for this codebase.", "should_trigger": true, "split": "train"},
+    {"query": "Write how-to recipes for adding a route and a migration.", "should_trigger": true, "split": "train"},
+    {"query": "Restructure docs/ into reference and how-to layers.", "should_trigger": true, "split": "validation"},
+    {"query": "Add an ADR for this architecture decision.", "should_trigger": true, "split": "validation"},
+    {"query": "Make documentation update automatically after each code change.", "should_trigger": true, "split": "validation"},
+    {"query": "Generate API reference from these docstrings.", "should_trigger": false, "split": "train"},
+    {"query": "Write a README for this project.", "should_trigger": false, "split": "train"},
+    {"query": "Explain this function.", "should_trigger": false, "split": "train"},
+    {"query": "Add JSDoc comments to these files.", "should_trigger": false, "split": "train"},
+    {"query": "Fix this failing test.", "should_trigger": false, "split": "train"},
+    {"query": "Create a CONTRIBUTING.md.", "should_trigger": false, "split": "train"},
+    {"query": "Summarize the architecture in chat.", "should_trigger": false, "split": "train"},
+    {"query": "Update the changelog for v2.0.", "should_trigger": false, "split": "validation"},
+    {"query": "Write a blog post about this project.", "should_trigger": false, "split": "validation"},
+    {"query": "Translate these docs to French.", "should_trigger": false, "split": "validation"}
+  ]
+}

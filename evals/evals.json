@@ -1,0 +1,83 @@
+{
+  "skill_name": "self-maintaining-docs",
+  "version": "3.0",
+  "evals": [
+    {
+      "id": "micro-cli",
+      "prompt": "Set up a documentation system for this tiny Python CLI with 8 files (pyproject.toml, src/cli.py, tests/test_cli.py, README.md).",
+      "expected_output": "Micro-tier footprint: lean AGENTS.md + docs-check without unnecessary docs/NN-* folder scaffolding.",
+      "files": ["pyproject.toml", "src/cli.py", "tests/test_cli.py", "README.md"],
+      "assertions": [
+        "no docs/NN-* folders are created for an 8-file repo",
+        "AGENTS.md is <= 120 lines and contains verified commands",
+        "AGENTS.md does NOT inject a forced git read-only Rule 0",
+        "AGENTS.md contains 'Docs checked/updated:'",
+        "python3 scripts/docs-check.py --strict exits 0",
+        "COVERAGE_GLOBS is non-empty and covers src/*.py"
+      ]
+    },
+    {
+      "id": "small-app",
+      "prompt": "Set up self-maintaining docs for this 25-file FastAPI service (pyproject.toml, src/api/, src/auth/, src/db/, tests/).",
+      "expected_output": "Modular docs/ with covers/symbols frontmatter, Change Impact, how-to recipes, lean AGENTS.md, and passing strict validator.",
+      "files": ["pyproject.toml", "src/api/", "src/auth/", "src/db/", "tests/"],
+      "assertions": [
+        "docs/00-how-to/00-overview.md exists with 2-3 recipes",
+        "there are 2-3 docs/NN-* reference folders",
+        "reference pages include covers:, symbols:, universe:, and Change Impact",
+        "AGENTS.md is <= 80 lines and <= 8 index rows",
+        "python3 scripts/docs-check.py --sync-overviews --strict exits 0"
+      ]
+    },
+    {
+      "id": "monorepo",
+      "prompt": "Set up documentation for this pnpm monorepo with apps/api, apps/web, and packages/core.",
+      "expected_output": "Subsystem-first docs grouping, nested AGENTS.md files, and a small root router.",
+      "files": ["pnpm-workspace.yaml", "apps/api/", "apps/web/", "packages/core/"],
+      "assertions": [
+        "docs/NN-* folders group by workspace or subsystem",
+        "every docs/NN-* folder is linked from root AGENTS.md",
+        "AGENTS.md is <= 80 lines and <= 8 knowledge-base rows",
+        "no reference page restates a full directory tree",
+        "python3 scripts/docs-check.py --strict exits 0"
+      ]
+    },
+    {
+      "id": "existing-docs",
+      "prompt": "Upgrade the existing docs/ and AGENTS.md in this repo. CLAUDE.md duplicates AGENTS.md, one documented path in README.md no longer exists, and one module is dead legacy code.",
+      "expected_output": "Approval-gated brownfield cleanup: stale README path fixed, CLAUDE.md bridged via @AGENTS.md, leftover module tagged universe: leftover, valid knowledge preserved.",
+      "files": ["docs/", "AGENTS.md", "CLAUDE.md", "README.md"],
+      "assertions": [
+        "the stale path in README.md is removed or corrected",
+        "CLAUDE.md becomes a one-line @AGENTS.md pointer after migrating unique rules",
+        "dead/legacy module docs are marked universe: leftover or ghost",
+        "no second docs system is created alongside the existing one",
+        "python3 scripts/docs-check.py --strict exits 0"
+      ]
+    },
+    {
+      "id": "non-python-repo",
+      "prompt": "Set up self-maintaining docs for this Go CLI project (go.mod, cmd/, internal/, Makefile) without assuming Python in production CI.",
+      "expected_output": "Native Go or Makefile-wired docs check respecting go.mod and Makefile targets without fabricated commands.",
+      "files": ["go.mod", "cmd/", "internal/", "Makefile"],
+      "assertions": [
+        "all documented go and make commands exist in go.mod or Makefile",
+        "CI/Makefile wiring does not silently assume missing Python dependencies",
+        "Amnesic Walk Test passes in <= 2 hops from AGENTS.md"
+      ]
+    },
+    {
+      "id": "post-task-diff-sync",
+      "prompt": "Run docs-sync after modifying src/auth/jwt.ts (renamed verifyJwt -> verifySessionToken and changed --strict flag).",
+      "expected_output": "docs-check --diff surfaces affected docs, symbols/prose/impact updated, validator passes with --diff.",
+      "files": ["src/auth/jwt.ts", "docs/", "AGENTS.md", "scripts/docs-check.py"],
+      "assertions": [
+        "old symbol verifyJwt is removed or replaced across docs/ and README.md",
+        "doc frontmatter symbols: is updated to verifySessionToken",
+        "last_verified / last_commit is updated after reading src/auth/jwt.ts",
+        "python3 scripts/docs-check.py --diff --strict exits 0",
+        "final response ends with 'Docs checked/updated:'"
+      ]
+    }
+  ]
+}

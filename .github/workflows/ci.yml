@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run docs-check validator tests
+        run: python3 -B evals/test_docs_check.py -v
+
+      - name: Validate eval JSONs, frontmatter portability, and Markdown links
+        run: |
+          python3 -B - <<'PY'
+          import importlib.util
+          import json
+          import pathlib
+          import re
+
+          root = pathlib.Path(".")
+          for rel in ("evals/evals.json", "evals/trigger_queries.json"):
+              json.loads((root / rel).read_text(encoding="utf-8"))
+
+          spec = importlib.util.spec_from_file_location("dc", root / "scripts" / "docs-check.py")
+          mod = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+
+          meta, _ = mod.parse_frontmatter((root / "SKILL.md").read_text(encoding="utf-8"))
+          allowed = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+          extra = set(meta.keys()) - allowed
+          assert not extra, f"Disallowed SKILL.md frontmatter keys: {extra}"
+          assert meta.get("name") == "self-maintaining-docs"
+
+          for md in sorted(root.rglob("*.md")):
+              text = md.read_text(encoding="utf-8")
+              for m in re.finditer(r"\[[^\]]*\]\(([^)]+)\)", text):
+                  target = m.group(1).split("#")[0].strip()
+                  if not target or target.startswith(("http://", "https://", "./00-overview", "./")):
+                      continue
+                  assert (md.parent / target).exists(), f"Broken link in {md}: {m.group(1)}"
+          print("All skill integrity checks passed.")
+          PY
