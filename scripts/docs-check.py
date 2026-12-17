@@ -116,10 +116,6 @@ DUPLICATION_MIN_CHARS = 40
 # ----------------------------- END CONFIG -----------------------------
 
 NN_FOLDER_RE = re.compile(r"^\d{2,3}-")
-FENCE_RE = re.compile(
-    r"^[ \t]*(?:`{3,}|~{3,})[^\n]*\n.*?^[ \t]*(?:`{3,}|~{3,})[ \t]*$",
-    re.MULTILINE | re.DOTALL,
-)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -175,8 +171,32 @@ def add_warning(check: str, path: str, line: int, message: str) -> None:
 
 
 def strip_fences(text: str) -> str:
-    """Blank fenced code blocks while preserving line numbering."""
-    return FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    """Blank fenced code blocks while preserving line numbering.
+
+    Uses a line-by-line state machine instead of a single regex with
+    re.DOTALL: an unbalanced fence (common in real docs) ends at EOF for the
+    state machine, where a regex could either run off or mis-lex the rest of
+    the file.
+    """
+    fence = None
+    out_lines: list[str] = []
+    for line in text.splitlines(keepends=True):
+        stripped = line.lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            mark = stripped[:3]
+            if fence is None:
+                fence = mark
+                out_lines.append("\n" * line.count("\n"))
+                continue
+            if fence == mark:
+                fence = None
+            out_lines.append("\n" * line.count("\n"))
+            continue
+        if fence is None:
+            out_lines.append(line)
+        else:
+            out_lines.append("\n" * line.count("\n"))
+    return "".join(out_lines)
 
 
 def strip_code(text: str) -> str:
