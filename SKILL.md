@@ -11,7 +11,7 @@ description: >-
 license: MIT
 metadata:
   category: Documentation
-  version: "3.1"
+  version: "3.2"
 ---
 
 # Self-Maintaining Documentation System

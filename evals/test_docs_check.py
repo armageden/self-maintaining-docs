@@ -292,5 +292,111 @@ class DocsCheckTestCase(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
 
 
+    def test_coverage_requires_whole_path_token(self) -> None:
+        self.install_script(coverage_globs=["src/**/*.py"])
+        write_file(self.tmp / "src" / "auth.py", "def verify_session():\n    return True\n")
+        write_file(
+            self.tmp / "docs" / "01-auth" / "00-overview.md",
+            "# Auth\n\n- [Session](./session.md)\n",
+        )
+        write_file(
+            self.tmp / "docs" / "01-auth" / "session.md",
+            "**Back:** [00-overview](./00-overview.md)\n\n"
+            "# Session\n\nOnly `src/auth.py.bak` is mentioned here.\n",
+        )
+        write_file(
+            self.tmp / "AGENTS.md",
+            "# AGENTS.md — T\n\n"
+            "| Docs folder | Covers | Read when |\n"
+            "|---|---|---|\n"
+            "| `docs/01-auth/` | Auth | [Auth](docs/01-auth/00-overview.md) |\n",
+        )
+        res = run_check(self.tmp, "--json")
+        self.assertEqual(res.returncode, 1)
+        payload = json.loads(res.stdout)
+        self.assertEqual([e["check"] for e in payload["errors"]], ["coverage"])
+
+    def test_whitespace_only_doc_touch_does_not_clear_staleness(self) -> None:
+        self.install_script(coverage_globs=["src/**/*.py"])
+        self.create_standard_repo()
+        run_git(self.tmp, "init")
+        run_git(self.tmp, "config", "user.email", "test@example.com")
+        run_git(self.tmp, "config", "user.name", "Test")
+        run_git(self.tmp, "add", ".")
+        run_git(self.tmp, "commit", "-m", "init")
+
+        write_file(self.tmp / "src" / "auth.py", "def verify_session():\n    return False\n")
+        session_doc = self.tmp / "docs" / "01-auth" / "session.md"
+        session_doc.write_text(session_doc.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
+
+        res = run_check(self.tmp, "--diff", "--json")
+        self.assertEqual(res.returncode, 1)
+        payload = json.loads(res.stdout)
+        diff_errors = [e for e in payload["errors"] if e["check"] == "diff-sync"]
+        self.assertEqual(len(diff_errors), 1)
+        self.assertIn("whitespace", diff_errors[0]["message"])
+
+        session_doc.write_text(
+            session_doc.read_text(encoding="utf-8") + "Documented behavior change.\n",
+            encoding="utf-8",
+        )
+        res_clean = run_check(self.tmp, "--diff", "--strict")
+        self.assertEqual(res_clean.returncode, 0, res_clean.stderr + res_clean.stdout)
+
+    def test_folded_frontmatter_description_syncs_with_cache(self) -> None:
+        self.install_script(coverage_globs=["src/**/*.py"])
+        self.create_standard_repo()
+        write_file(
+            self.tmp / "docs" / "01-auth" / "session.md",
+            "---\n"
+            "description: >-\n"
+            "  Session token verification\n"
+            "  and rotation rules\n"
+            "universe: live\n"
+            'covers: ["src/**/*.py"]\n'
+            'symbols: ["verify_session"]\n'
+            "---\n\n"
+            "**Back:** [00-overview](./00-overview.md)\n\n"
+            "# Session\n\nUses `src/auth.py`.\n",
+        )
+        write_file(
+            self.tmp / "docs" / "01-auth" / "00-overview.md",
+            "# Auth Overview\n\n<!-- AUTO-INDEX:START -->\n<!-- AUTO-INDEX:END -->\n",
+        )
+        res = run_check(self.tmp, "--sync-overviews", "--strict")
+        self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+        overview = (self.tmp / "docs" / "01-auth" / "00-overview.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("Session token verification and rotation rules", overview)
+
+
+    def test_cargo_bin_and_go_run_targets_validated(self) -> None:
+        self.install_script(coverage_globs=["src/**/*.py"])
+        self.create_standard_repo()
+        write_file(
+            self.tmp / "Cargo.toml",
+            '[package]\nname = "demo"\nversion = "0.1.0"\n\n'
+            '[[bin]]\nname = "server"\npath = "src/main.rs"\n',
+        )
+        write_file(self.tmp / "go.mod", "module demo\n\ngo 1.23\n")
+        write_file(self.tmp / "cmd" / "cli" / "main.go", "package main\n")
+        write_file(
+            self.tmp / "docs" / "00-how-to" / "add-route.md",
+            "**Back:** [00-overview](./00-overview.md)\n\n"
+            "# Add Route\n\n"
+            "Run `cargo run --bin server` or `go run ./cmd/cli`, "
+            "not `cargo run --bin ghost` or `go run ./cmd/missing`.\n",
+        )
+        res = run_check(self.tmp, "--json")
+        self.assertEqual(res.returncode, 1)
+        payload = json.loads(res.stdout)
+        cmd_errors = [e for e in payload["errors"] if e["check"] == "commands"]
+        msgs = " | ".join(e["message"] for e in cmd_errors)
+        self.assertIn("ghost", msgs)
+        self.assertIn("./cmd/missing", msgs)
+        self.assertNotIn("server", msgs)
+
+
 if __name__ == "__main__":
     unittest.main()
